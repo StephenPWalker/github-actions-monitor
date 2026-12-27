@@ -1,4 +1,7 @@
-/target/
-/.env
-/.env.*
+bin/
+obj/
+.env
+.env.*
 *.log
+*.user
+.vs/
