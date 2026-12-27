@@ -1,0 +1,263 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:RunnerWatch.Core.ViewModels"
+        xmlns:local="using:RunnerWatch.App"
+        xmlns:core="using:RunnerWatch.Core"
+        x:Class="RunnerWatch.App.MainWindow"
+        x:DataType="vm:MonitorViewModel"
+        Title="Runner Watch · GitHub Actions Monitor"
+        Icon="avares://RunnerWatch.App/Assets/icon.png"
+        Width="1280" Height="860" MinWidth="720" MinHeight="560"
+        Background="{DynamicResource PageBackground}" Foreground="{DynamicResource TextPrimary}">
+  <Window.KeyBindings>
+    <KeyBinding Gesture="Ctrl+R" Command="{Binding RefreshCommand}"/>
+    <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}"/>
+    <KeyBinding Gesture="Ctrl+P" Command="{Binding TogglePauseCommand}"/>
+    <KeyBinding Gesture="Ctrl+D" Command="{Binding ToggleDisplayCommand}"/>
+    <KeyBinding Gesture="Ctrl+OemPlus" Command="{Binding TextLargerCommand}"/>
+    <KeyBinding Gesture="Ctrl+Add" Command="{Binding TextLargerCommand}"/>
+    <KeyBinding Gesture="Ctrl+OemMinus" Command="{Binding TextSmallerCommand}"/>
+    <KeyBinding Gesture="Ctrl+Subtract" Command="{Binding TextSmallerCommand}"/>
+    <KeyBinding Gesture="Ctrl+D0" Command="{Binding TextResetCommand}"/>
+    <KeyBinding Gesture="Ctrl+NumPad0" Command="{Binding TextResetCommand}"/>
+  </Window.KeyBindings>
+  <Window.Resources>
+    <DataTemplate x:Key="JobTemplate" x:DataType="vm:JobCard">
+                <Button x:Name="JobCard" Classes="card" DataContextChanged="OnJobCardContext" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,10" Padding="14" Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}"
+                        Command="{Binding $parent[Window].((vm:MonitorViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}"
+                        AutomationProperties.Name="{Binding AutomationName}">
+                  <StackPanel Spacing="3">
+                    <Grid ColumnDefinitions="*,Auto"><StackPanel Orientation="Horizontal" Spacing="6"><TextBlock Text="⚠" FontWeight="Bold" Foreground="{DynamicResource Danger}" IsVisible="{Binding NeedsAttention}" ToolTip.Tip="Needs attention: no matching runner, or queued for a long time"/><TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="{Binding StatusLine}"/></StackPanel><TextBlock Grid.Column="1" Text="↗"/></Grid>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Name}"/>
+                    <TextBlock Classes="muted" FontSize="12" Text="{Binding Meta}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="match" Classes.unmatched="{Binding IsUnmatched}" FontSize="12" Text="{Binding MatchText}" TextWrapping="Wrap"/>
+                    <TextBlock Classes="age" Classes.stale="{Binding IsStale}" FontSize="12" Text="{Binding AgeText}" IsVisible="{Binding AgeText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+  </Window.Resources>
+  <Window.Styles>
+    <StyleInclude Source="avares://RunnerWatch.App/AppStyles.axaml"/>
+  </Window.Styles>
+
+  <ScrollViewer>
+    <LayoutTransformControl x:Name="ZoomHost" HorizontalAlignment="Stretch">
+    <StackPanel x:Name="Root" Margin="40,0,40,24" Spacing="16" MaxWidth="1440">
+      <!-- masthead -->
+      <Grid ColumnDefinitions="*,Auto" Height="72">
+        <TextBlock VerticalAlignment="Center" FontSize="20" FontWeight="SemiBold" Text="↗ runnerwatch"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
+          <TextBlock VerticalAlignment="Center" Classes="muted" Text="LOCAL / READ ONLY"/>
+          <Button x:Name="DisplayButton" Command="{Binding ToggleDisplayCommand}" Content="Display &amp; accessibility" AutomationProperties.HelpText="Theme, text size and density"/>
+        </StackPanel>
+      </Grid>
+
+      <!-- display and accessibility options -->
+      <Border x:Name="DisplayPanel" Classes="panel" IsVisible="{Binding DisplayOptionsVisible}">
+        <StackPanel Spacing="12">
+          <TextBlock FontWeight="SemiBold" Text="Display &amp; accessibility"/>
+          <Grid ColumnDefinitions="*,*,*">
+            <StackPanel Spacing="4" Margin="0,0,12,0">
+              <TextBlock Text="Theme"/>
+              <ComboBox x:Name="ThemeBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:MonitorViewModel.Themes}" SelectedItem="{Binding Theme}" AutomationProperties.Name="Theme">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:AppTheme"><TextBlock Text="{Binding, Converter={x:Static local:Converters.ThemeLabel}}"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,12,0">
+              <TextBlock Text="Text size"/>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="TextSmallerButton" Command="{Binding TextSmallerCommand}" Content="A−" AutomationProperties.Name="Make text smaller" ToolTip.Tip="Smaller text (Ctrl+−)"/>
+                <TextBlock VerticalAlignment="Center" MinWidth="48" TextAlignment="Center" Text="{Binding TextScaleLabel}" AutomationProperties.LiveSetting="Polite"/>
+                <Button x:Name="TextLargerButton" Command="{Binding TextLargerCommand}" Content="A+" AutomationProperties.Name="Make text larger" ToolTip.Tip="Larger text (Ctrl++)"/>
+                <Button x:Name="TextResetButton" Command="{Binding TextResetCommand}" Content="Reset" AutomationProperties.Name="Reset text size to 100 percent" ToolTip.Tip="Reset (Ctrl+0)"/>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="Density"/>
+              <ComboBox x:Name="DensityBox" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:MonitorViewModel.Densities}" SelectedItem="{Binding Density}" AutomationProperties.Name="Density">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="core:Density"><TextBlock Text="{Binding, Converter={x:Static local:Converters.DensityLabel}}"/></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </Grid>
+          <CheckBox x:Name="BoldTextBox" IsChecked="{Binding BoldText}" Content="Bold text" AutomationProperties.Name="Bold text"/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Choices are remembered. Status is always shown in words and symbols as well as colour."/>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Keyboard: Ctrl+R refresh · Ctrl+F search · Ctrl+P pause or resume updates · Ctrl+D this panel · Ctrl+plus / Ctrl+minus text size · Ctrl+0 reset size · Esc close this panel."/>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="eyebrow" Text="GITHUB ACTIONS / SELF-HOSTED"/>
+          <TextBlock FontSize="34" FontWeight="SemiBold" Text="Your runners. At a glance."/>
+          <TextBlock Classes="muted" Text="See what’s available, what’s working, and what’s waiting."/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="4">
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Grid VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+            <Ellipse Classes="dot green" IsVisible="{Binding LiveDot, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=green}"/>
+            <Ellipse Classes="dot amber" IsVisible="{Binding LiveDot, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=amber}"/>
+            <Ellipse Classes="dot muted" IsVisible="{Binding LiveDot, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=muted}"/>
+          </Grid>
+          <TextBlock Text="{Binding RefreshLabel}" AutomationProperties.LiveSetting="Polite"/>
+          <TextBlock Classes="muted" Text="{Binding CadenceLabel}"/>
+          <Button x:Name="PauseButton" Command="{Binding TogglePauseCommand}" Content="{Binding PauseLabel}" IsVisible="{Binding IsConnected}" ToolTip.Tip="Stop or restart automatic updates (Ctrl+P)"/>
+        </StackPanel>
+          <TextBlock x:Name="QuotaLine" Classes="muted quota" Classes.low="{Binding QuotaLow}" HorizontalAlignment="Right" Text="{Binding QuotaText}" IsVisible="{Binding HasQuota}" AutomationProperties.Name="{Binding QuotaText}" ToolTip.Tip="Your GitHub API allowance. Repeat requests that GitHub reports as unchanged do not use it up."/>
+        </StackPanel>
+      </Grid>
+
+      <!-- connection -->
+      <Border Classes="panel">
+        <StackPanel Spacing="12">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock FontWeight="SemiBold" Text="Connect your account"/>
+            <TextBlock Grid.Column="1" Classes="muted" Text="Credentials stay on your machine."/>
+          </Grid>
+          <Grid ColumnDefinitions="*,*,*,Auto" IsEnabled="{Binding CanEditConnection}">
+            <StackPanel Spacing="4" Margin="0,0,12,0"><TextBlock Text="GitHub username"/><TextBox x:Name="UsernameBox" AutomationProperties.Name="GitHub username" Text="{Binding Username}" MaxLength="39" Watermark="your-username"/></StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4" Margin="0,0,12,0"><TextBlock Text="Personal token (optional with gh login)"/><TextBox x:Name="TokenBox" AutomationProperties.Name="Personal access token, optional" Text="{Binding Token}" PasswordChar="●" MaxLength="4096" Watermark="Use your existing gh session"/></StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4" Margin="0,0,12,0"><TextBlock Text="Repositories (optional)"/><TextBox x:Name="ReposBox" AutomationProperties.Name="Repositories, optional" Text="{Binding Repos}" Watermark="All accessible, or repo-one, org/repo-two"/></StackPanel>
+            <Button Grid.Column="3" Classes="primary" VerticalAlignment="Bottom" Command="{Binding ConnectCommand}" Content="{Binding ConnectLabel}" IsDefault="True"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Orientation="Horizontal" Spacing="12"><TextBlock Classes="muted" Text="Already using GitHub CLI? Run gh auth login, then enter your username above."/><Button x:Name="ForgetButton" Classes="link" Command="{Binding ForgetSettingsCommand}" Content="Forget saved details" IsVisible="{Binding HasSavedSettings}" ToolTip.Tip="Deletes the remembered username, repositories and window size. Your token is never saved."/></StackPanel>
+            <Button Grid.Column="1" Classes="link" Command="{Binding ToggleHelpCommand}" Content="Connection guide ↓"/>
+          </Grid>
+          <StackPanel x:Name="GhHint" IsVisible="{Binding ShowGhHint}" Orientation="Horizontal" Spacing="12">
+            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding GhHint}" AutomationProperties.LiveSetting="Polite" Classes="ghhint" Classes.warn="{Binding GhHintKind, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=warn}"/>
+            <Button x:Name="CopyLoginButton" Classes="link" Command="{Binding CopyLoginCommand}" Content="Copy login command" IsVisible="{Binding GhState, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static core:GhStatus.NotSignedIn}}"/>
+            <Button x:Name="RecheckButton" Classes="link" Command="{Binding RecheckCliCommand}" Content="Check again"/>
+          </StackPanel>
+          <StackPanel IsVisible="{Binding HelpVisible}" Spacing="6">
+            <TextBlock TextWrapping="Wrap" Text="1. Install GitHub CLI 2.49+ and run: gh auth login --hostname github.com --web --scopes repo,read:org,admin:org"/>
+            <TextBlock TextWrapping="Wrap" Text="2. Enter your personal GitHub username, even for organization runners. Leave the token blank to use your CLI session."/>
+            <TextBlock TextWrapping="Wrap" Text="3. A fine-grained token needs Actions: read and Administration: read for repositories, and Self-hosted runners: read (organization as resource owner) for organization runners."/>
+            <TextBlock TextWrapping="Wrap" Text="4. Click Connect. Personal and accessible organization repositories are included automatically; optionally restrict with names or org/repo."/>
+            <TextBlock TextWrapping="Wrap" Classes="muted" Text="Read-only requests. The token is never saved to disk; Disconnect clears it from memory."/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="notice" Background="{DynamicResource DangerSurface}" IsVisible="{Binding HasError}"><TextBlock Text="{Binding ErrorNotice}" TextWrapping="Wrap" Foreground="{DynamicResource OnDangerSurface}" AutomationProperties.LiveSetting="Assertive"/></Border>
+      <Border Classes="notice" Background="{DynamicResource WarnSurface}" IsVisible="{Binding HasWarning}"><StackPanel Spacing="8"><TextBlock Text="{Binding WarningNotice}" TextWrapping="Wrap" Foreground="{DynamicResource OnWarnSurface}"/><Button x:Name="CopyScopeFixButton" Classes="link" Command="{Binding CopyScopeFixCommand}" IsVisible="{Binding HasScopeFix}" Content="Copy fix command" ToolTip.Tip="Copies: gh auth refresh -h github.com -s admin:org. Paste it into a terminal, approve in the browser, then Disconnect and Connect again."/></StackPanel></Border>
+
+      <!-- stats -->
+      <UniformGrid Columns="4">
+        <Border Classes="panel" Margin="0,0,12,0" AutomationProperties.Name="{Binding Available, StringFormat='Available runners: {0}'}"><StackPanel><TextBlock Classes="muted" Text="● Available"/><TextBlock FontSize="32" FontWeight="SemiBold" Text="{Binding Available}"/><TextBlock Classes="muted" Text="online &amp; idle"/></StackPanel></Border>
+        <Border Classes="panel" Margin="0,0,12,0" AutomationProperties.Name="{Binding Busy, StringFormat='Busy runners: {0}'}"><StackPanel><TextBlock Classes="muted" Text="● Busy"/><TextBlock FontSize="32" FontWeight="SemiBold" Text="{Binding Busy}"/><TextBlock Classes="muted" Text="currently working"/></StackPanel></Border>
+        <Border Classes="panel" Margin="0,0,12,0" AutomationProperties.Name="{Binding Offline, StringFormat='Offline runners: {0}'}"><StackPanel><TextBlock Classes="muted" Text="● Offline"/><TextBlock FontSize="32" FontWeight="SemiBold" Text="{Binding Offline}"/><TextBlock Classes="muted" Text="not connected"/></StackPanel></Border>
+        <Border Classes="panel" AutomationProperties.Name="{Binding Queued, StringFormat='Queued jobs: {0}'}"><StackPanel><TextBlock Classes="muted" Text="● Queued jobs"/><TextBlock FontSize="32" FontWeight="SemiBold" Text="{Binding Queued}"/><TextBlock Classes="muted" Text="waiting to start"/></StackPanel></Border>
+      </UniformGrid>
+
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock FontSize="20" FontWeight="SemiBold"><Run Text="Runner overview "/><Run Text="{Binding RunnerCount}"/></TextBlock>
+          <TextBlock Classes="muted" Text="{Binding Scope}" TextWrapping="Wrap"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowControls}">
+          <Button x:Name="RepoPickerButton" Command="{Binding ToggleRepoPickerCommand}" IsVisible="{Binding HasRepoChoices}" Content="{Binding RepoSelectionSummary, StringFormat='{}{0} ▾'}" AutomationProperties.Name="Choose repositories to monitor" ToolTip.Tip="Choose which repositories to monitor"/>
+          <Button Command="{Binding RefreshCommand}" IsEnabled="{Binding CanRefresh}" Content="Refresh now"/>
+          <Button Classes="link" Command="{Binding DisconnectCommand}" Content="Disconnect"/>
+        </StackPanel>
+      </Grid>
+
+      <!-- repository picker -->
+      <Border x:Name="RepoPickerPanel" Classes="panel" IsVisible="{Binding RepoPickerVisible}">
+        <StackPanel Spacing="10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock FontWeight="SemiBold" Text="Choose repositories to monitor"/>
+            <TextBlock Grid.Column="1" Classes="muted" Text="{Binding RepoSelectionSummary}" AutomationProperties.LiveSetting="Polite"/>
+          </Grid>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Fewer repositories means fewer GitHub requests and a faster, lighter refresh."/>
+          <TextBox x:Name="RepoSearchBox" Text="{Binding RepoSearch}" Watermark="Filter repositories" AutomationProperties.Name="Filter repositories"/>
+          <ScrollViewer MaxHeight="260">
+            <ItemsControl ItemsSource="{Binding RepoChoices}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:RepoChoice">
+                  <CheckBox x:Name="RepoCheckBox" IsChecked="{Binding IsSelected}" IsVisible="{Binding IsVisible}" Content="{Binding FullName}" AutomationProperties.Name="{Binding FullName}"/>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button x:Name="ApplyReposButton" Classes="primary" Command="{Binding ApplyReposCommand}" Content="Apply and refresh"/>
+            <Button Command="{Binding SelectAllReposCommand}" Content="Select all"/>
+            <Button Command="{Binding SelectNoReposCommand}" Content="Select none"/>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Grid ColumnDefinitions="2*,*">
+        <!-- runners -->
+        <StackPanel Spacing="12" Margin="0,0,20,0">
+          <ItemsControl ItemsSource="{Binding Runners}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RunnerCard">
+                <Border x:Name="RunnerCard" Classes="panel" Margin="0,0,0,12" DataContextChanged="OnRunnerCardContext" AutomationProperties.Name="{Binding AutomationName}">
+                  <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto">
+                      <StackPanel><Button Classes="link" FontWeight="SemiBold" Command="{Binding $parent[Window].((vm:MonitorViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" Content="{Binding Name}" ToolTip.Tip="Open runner settings on GitHub"/><TextBlock Classes="muted" Text="{Binding Subtitle}"/></StackPanel>
+                      <Border Grid.Column="1" Classes="badge" Classes.available="{Binding IsAvailable}" Classes.busy="{Binding IsBusy}" Classes.offline="{Binding IsOffline}"><TextBlock Text="{Binding Badge}"/></Border>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Labels}">
+                      <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate><DataTemplate x:DataType="x:String"><Border Classes="tag"><TextBlock FontSize="12" Text="{Binding}"/></Border></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding StatusText}"/>
+                    <ItemsControl ItemsSource="{Binding ActiveJobs}">
+                      <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:LinkItem"><Button Classes="link" Command="{Binding $parent[Window].((vm:MonitorViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" Content="{Binding Text}"/></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Classes="muted" Text="{Binding WaitingSummary}" IsVisible="{Binding WaitingSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                    <ItemsControl ItemsSource="{Binding WaitingJobs}">
+                      <ItemsControl.ItemTemplate><DataTemplate x:DataType="vm:LinkItem"><Button Classes="link" Command="{Binding $parent[Window].((vm:MonitorViewModel)DataContext).OpenCommand}" CommandParameter="{Binding Url}" Content="{Binding Text}"/></DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="panel" IsVisible="{Binding RunnersEmpty, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel HorizontalAlignment="Center" Spacing="4"><TextBlock HorizontalAlignment="Center" FontSize="28" Text="{Binding RunnersEmpty.Icon}"/><TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Text="{Binding RunnersEmpty.Title}"/><TextBlock HorizontalAlignment="Center" Classes="muted" TextWrapping="Wrap" Text="{Binding RunnersEmpty.Detail}"/></StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- queue -->
+        <StackPanel Grid.Column="1" Spacing="12">
+          <TextBlock FontSize="18" FontWeight="SemiBold"><Run Text="Job queue "/><Run Text="{Binding JobCount}"/></TextBlock>
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Queued jobs show label matches, not assignments. Organization runner-group and workflow rules may restrict eligibility. GitHub assigns a runner when a job starts."/>
+          <!-- filters -->
+          <TextBox x:Name="SearchBox" AutomationProperties.Name="Search jobs" Text="{Binding SearchText}" Watermark="Search jobs, repos, workflows, branches, runners"/>
+          <Grid ColumnDefinitions="Auto,*,Auto,*">
+            <TextBlock VerticalAlignment="Center" Classes="muted" Text="Show " Margin="0,0,6,0"/>
+            <ComboBox x:Name="StatusFilterBox" AutomationProperties.Name="Show jobs" Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:MonitorViewModel.StatusFilters}" SelectedItem="{Binding StatusFilter}"/>
+            <TextBlock Grid.Column="2" VerticalAlignment="Center" Classes="muted" Text="Group by " Margin="12,0,6,0"/>
+            <ComboBox x:Name="GroupByBox" AutomationProperties.Name="Group jobs by" Grid.Column="3" HorizontalAlignment="Stretch" ItemsSource="{x:Static vm:MonitorViewModel.Groupings}" SelectedItem="{Binding GroupBy}"/>
+          </Grid>
+          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasFilter}">
+            <TextBlock Classes="muted" Text="{Binding FilterSummary}"/>
+            <Button x:Name="ClearFiltersButton" Grid.Column="1" Classes="link" Command="{Binding ClearFiltersCommand}" Content="Clear filters" IsVisible="{Binding HasFilter}"/>
+          </Grid>
+          <ItemsControl ItemsSource="{Binding JobGroups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:JobGroup">
+                <StackPanel Spacing="6">
+                  <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource Link}" Margin="0,6,0,0" Text="{Binding Header}" IsVisible="{Binding Header, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"/>
+                  <ItemsControl ItemsSource="{Binding Jobs}" ItemTemplate="{StaticResource JobTemplate}"/>
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Border Classes="panel" IsVisible="{Binding JobsEmpty, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <StackPanel HorizontalAlignment="Center" Spacing="4"><TextBlock HorizontalAlignment="Center" FontSize="28" Text="{Binding JobsEmpty.Icon}"/><TextBlock HorizontalAlignment="Center" FontWeight="SemiBold" Text="{Binding JobsEmpty.Title}"/><TextBlock HorizontalAlignment="Center" Classes="muted" TextWrapping="Wrap" Text="{Binding JobsEmpty.Detail}"/></StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="muted" Text="RUNNER WATCH / Built for a quieter workflow."/>
+        <TextBlock Grid.Column="1" Classes="muted" Text="{Binding LastUpdated}"/>
+      </Grid>
+    </StackPanel>
+    </LayoutTransformControl>
+  </ScrollViewer>
+</Window>

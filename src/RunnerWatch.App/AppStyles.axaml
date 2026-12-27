@@ -1,0 +1,40 @@
+<!--
+  Every style of the main window. Colours are never written here: they are DynamicResource lookups into the
+  palettes in Palettes.cs (registered per theme at startup), so each theme is contrast-tested in one place.
+  The "compact" and "bold" classes are set on the window by the display options.
+-->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- a clear keyboard focus ring in the theme's focus colour (tested for contrast in every theme) -->
+    <Style Selector="Button, ComboBox, CheckBox">
+      <Setter Property="FocusAdorner">
+        <FocusAdornerTemplate><Border BorderBrush="{DynamicResource Focus}" BorderThickness="3" CornerRadius="5" Margin="-2"/></FocusAdornerTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Window.bold"><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="Window.bold TextBlock"><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.match.unmatched"><Setter Property="Foreground" Value="{DynamicResource Danger}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.quota.low"><Setter Property="Foreground" Value="{DynamicResource Danger}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.ghhint.warn"><Setter Property="Foreground" Value="{DynamicResource OnWarnSurface}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.age"><Setter Property="Foreground" Value="{DynamicResource TextMuted}"/></Style>
+    <Style Selector="TextBlock.age.stale"><Setter Property="Foreground" Value="{DynamicResource Danger}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource TextMuted}"/></Style>
+    <Style Selector="TextBlock.eyebrow"><Setter Property="Foreground" Value="{DynamicResource Accent}"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="Border.panel"><Setter Property="Background" Value="{DynamicResource PanelBackground}"/><Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="16"/></Style>
+    <Style Selector="Button.primary"><Setter Property="Background" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource OnAccent}"/><Setter Property="Padding" Value="16,8"/></Style>
+    <Style Selector="Ellipse.dot"><Setter Property="Width" Value="10"/><Setter Property="Height" Value="10"/><Setter Property="VerticalAlignment" Value="Center"/></Style>
+    <Style Selector="Ellipse.dot.green"><Setter Property="Fill" Value="{DynamicResource DotGreen}"/></Style>
+    <Style Selector="Ellipse.dot.amber"><Setter Property="Fill" Value="{DynamicResource DotAmber}"/></Style>
+    <Style Selector="Ellipse.dot.muted"><Setter Property="Fill" Value="{DynamicResource DotMuted}"/></Style>
+    <Style Selector="Border.tag"><Setter Property="Background" Value="{DynamicResource TagSurface}"/><Setter Property="CornerRadius" Value="6"/><Setter Property="Padding" Value="6,1"/><Setter Property="Margin" Value="0,0,6,6"/></Style>
+    <Style Selector="Border.badge"><Setter Property="CornerRadius" Value="10"/><Setter Property="Padding" Value="10,2"/><Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{DynamicResource PanelBorder}"/></Style>
+    <Style Selector="Border.badge.available"><Setter Property="Background" Value="{DynamicResource BadgeAvailable}"/></Style>
+    <Style Selector="Border.badge.busy"><Setter Property="Background" Value="{DynamicResource BadgeBusy}"/></Style>
+    <Style Selector="Border.badge.offline"><Setter Property="Background" Value="{DynamicResource BadgeOffline}"/></Style>
+    <Style Selector="Window.compact Border.panel"><Setter Property="Padding" Value="8"/></Style>
+    <Style Selector="Window.compact StackPanel#Root"><Setter Property="Spacing" Value="8"/></Style>
+    <Style Selector="Window.compact Button.card"><Setter Property="Padding" Value="8"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
+    <Style Selector="Border.notice"><Setter Property="CornerRadius" Value="8"/><Setter Property="Padding" Value="12"/><Setter Property="Margin" Value="0,0,0,12"/></Style>
+    <Style Selector="Button.link"><Setter Property="Background" Value="Transparent"/><Setter Property="Padding" Value="0"/><Setter Property="Foreground" Value="{DynamicResource Link}"/></Style>
+
+</Styles>
